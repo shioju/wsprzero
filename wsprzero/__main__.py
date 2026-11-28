@@ -11,6 +11,7 @@ import wave
 
 from .config import Config, load_config
 from .hardware import Keyboard, Recorder, inject_text
+from .indicator import RecordingIndicator
 from .transcription import AuthenticationError, TranscriptionError, transcribe
 
 
@@ -60,6 +61,7 @@ def main() -> None:
     signal.signal(signal.SIGINT, request_stop)
 
     keyboard = Keyboard(config.keyboard_device)
+    indicator = RecordingIndicator()
     recorder: Recorder | None = None
     pressed_at = 0.0
     wait_for_release = False
@@ -70,8 +72,22 @@ def main() -> None:
             if recorder is not None and time.monotonic() - pressed_at >= config.max_record_seconds:
                 recorder.close()
                 recorder = None
+                try:
+                    indicator.hide()
+                except OSError as error:
+                    LOG.warning("recording indicator could not clear: %s", error)
                 wait_for_release = True
                 LOG.warning("maximum recording duration reached; session discarded")
+
+            if recorder is not None:
+                try:
+                    indicator.refresh(recorder.recent_audio())
+                except OSError as error:
+                    LOG.warning("recording indicator could not refresh: %s", error)
+                    try:
+                        indicator.hide()
+                    except OSError:
+                        pass
 
             if event is None:
                 continue
@@ -84,6 +100,10 @@ def main() -> None:
                     continue
                 if recorder is None:
                     continue
+                try:
+                    indicator.hide()
+                except OSError as error:
+                    LOG.warning("recording indicator could not clear: %s", error)
                 try:
                     audio = recorder.stop(config.gain)
                     transcript = transcribe(audio, config)
@@ -105,6 +125,10 @@ def main() -> None:
                     recorder = Recorder()
                     recorder.start()
                     pressed_at = time.monotonic()
+                    try:
+                        indicator.show()
+                    except OSError as error:
+                        LOG.warning("recording indicator unavailable: %s", error)
                 except OSError as error:
                     LOG.warning("microphone could not start: %s", error)
                     if recorder is not None:
@@ -112,6 +136,10 @@ def main() -> None:
                     recorder = None
                     wait_for_release = True
     finally:
+        try:
+            indicator.hide()
+        except OSError as error:
+            LOG.warning("recording indicator could not clear: %s", error)
         if recorder is not None:
             recorder.close()
         keyboard.close()

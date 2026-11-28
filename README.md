@@ -14,7 +14,7 @@ The stock terminal accepted end-to-end Alt dictation twice in a foreground run a
 
 Run `python3 -B -m unittest discover -s tests -v` on the laptop, then `scripts/deploy.sh zero` to build and copy a zipapp and sample config to the device. The source repository stays on the laptop. Deployment alone does not start the service.
 
-The default configuration is [config.example.toml](config.example.toml). `push_to_talk_code = 56` selects Left Alt. The endpoint, model, key file, gain, maximum recording duration, and request timeout are configurable. The device key belongs in `~/.local/share/wsprzero/openai.key` with mode `0600`, outside Git.
+The default configuration is [config.example.toml](config.example.toml). `push_to_talk_code = 56` selects Left Alt. While recording, a blue zero-shaped ring with a soft halo appears around a waveform at the top center of the Cardputer screen. The ring brightens and all four rounded bars move with loudness, while frequency content shapes their relative heights; the indicator clears when Alt is released. The endpoint, model, key file, gain, maximum recording duration, and request timeout are configurable. The device key belongs in `~/.local/share/wsprzero/openai.key` with mode `0600`, outside Git.
 
 ### Install from the Cardputer Zero terminal
 

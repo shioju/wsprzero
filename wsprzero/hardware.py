@@ -119,6 +119,7 @@ class Recorder:
         self.directory = tempfile.TemporaryDirectory(prefix="wsprzero-")
         self.path = Path(self.directory.name) / "speech.wav"
         self.process: subprocess.Popen[bytes] | None = None
+        self._visualized_size = 0
 
     def start(self) -> None:
         self.process = subprocess.Popen(
@@ -127,6 +128,22 @@ class Recorder:
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
         )
+
+    def recent_audio(self) -> bytes | None:
+        """Read a fresh 32 ms PCM window without changing the recording."""
+        try:
+            size = self.path.stat().st_size
+        except FileNotFoundError:
+            return None
+        if size <= self._visualized_size or size < 44 + 1024:
+            return None
+        with self.path.open("rb") as source:
+            source.seek(size - 1024)
+            audio = source.read(1024)
+        if len(audio) != 1024:
+            return None
+        self._visualized_size = size
+        return audio
 
     def stop(self, gain: float) -> Path:
         if self.process is None:
