@@ -1,0 +1,14 @@
+[Unit]
+Description=WsprZero push-to-talk dictation
+After=pipewire.service
+Wants=pipewire.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 %h/.local/share/wsprzero/wsprzero.pyz --config %h/.config/wsprzero/config.toml
+Restart=on-failure
+RestartSec=2
+Environment=PYTHONDONTWRITEBYTECODE=1
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,13 @@
+[keyboard]
+device = "/dev/input/cardputer-zero-internal"
+push_to_talk_code = 56 # Left Alt
+
+[audio]
+gain = 1.0
+max_record_seconds = 60
+
+[transcription]
+endpoint = "https://api.openai.com/v1/audio/transcriptions"
+model = "gpt-transcribe"
+api_key_file = "~/.local/share/wsprzero/openai.key"
+timeout_seconds = 45
