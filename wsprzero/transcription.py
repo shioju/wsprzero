@@ -13,6 +13,10 @@ class TranscriptionError(Exception):
     pass
 
 
+class AuthenticationError(TranscriptionError):
+    pass
+
+
 def transcribe(audio: Path, config: Config) -> str:
     key = config.api_key_file.read_text().strip()
     if not key:
@@ -41,6 +45,8 @@ def transcribe(audio: Path, config: Config) -> str:
         with urllib.request.urlopen(request, timeout=config.request_timeout_seconds) as response:
             result = json.load(response)
     except urllib.error.HTTPError as error:
+        if error.code in (401, 403):
+            raise AuthenticationError(f"API key rejected or lacks permission (HTTP {error.code})") from None
         raise TranscriptionError(f"transcription API returned HTTP {error.code}") from None
     except urllib.error.URLError:
         raise TranscriptionError("transcription API connection failed") from None

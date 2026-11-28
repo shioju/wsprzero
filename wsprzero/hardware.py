@@ -24,19 +24,11 @@ KEY_CODES = {
     **dict(zip("zxcvbnm", (44, 45, 46, 47, 48, 49, 50))),
     **dict(zip("1234567890", (2, 3, 4, 5, 6, 7, 8, 9, 10, 11))),
     " ": 57,
-    "-": 12,
-    "=": 13,
-    "[": 26,
-    "]": 27,
-    "\\": 43,
-    ";": 39,
-    "'": 40,
-    ",": 51,
-    ".": 91,  # Cardputer stock terminal renders Linux KEY_DOT (52) as '*'.
-    "/": 53,
-    "`": 41,
+    # Stock Cardputer keymap: /usr/share/keymaps/tca8418_keypad_m5stack_keymap.map
+    **dict(zip("!@#$%^&*()", (26, 27, 39, 40, 41, 43, 51, 52, 53, 94))),
+    **dict(zip("~`_-+=[]{}", (55, 69, 70, 71, 72, 73, 74, 75, 76, 77))),
+    **dict(zip(";:'\"<>\\|,./?", (79, 80, 81, 82, 83, 85, 86, 89, 90, 91, 92, 93))),
 }
-SHIFTED = dict(zip('!@#$%^&*()_+{}|:"<>?~', "1234567890-=[]\\;',./`"))
 PUNCTUATION = str.maketrans({
     "‘": "'", "’": "'", "“": '"', "”": '"',
     "–": "-", "—": "-", "…": "...",
@@ -87,8 +79,6 @@ def prepare_text(transcript: str) -> list[tuple[int, bool]]:
             events.append((KEY_CODES[character], False))
         elif character.lower() in KEY_CODES and character.isascii():
             events.append((KEY_CODES[character.lower()], True))
-        elif character in SHIFTED:
-            events.append((KEY_CODES[SHIFTED[character]], True))
         else:
             raise ValueError("transcript contains a character this keyboard cannot inject")
     return events

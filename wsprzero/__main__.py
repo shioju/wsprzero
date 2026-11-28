@@ -1,14 +1,17 @@
 """Run the standalone push-to-talk service."""
 
 import argparse
+from dataclasses import replace
 import logging
 from pathlib import Path
 import signal
+import tempfile
 import time
+import wave
 
-from .config import load_config
+from .config import Config, load_config
 from .hardware import Keyboard, Recorder, inject_text
-from .transcription import TranscriptionError, transcribe
+from .transcription import AuthenticationError, TranscriptionError, transcribe
 
 
 LOG = logging.getLogger("wsprzero")
@@ -20,12 +23,39 @@ def request_stop(_signum: int, _frame: object) -> None:
     STOP = True
 
 
+def check_key(config: Config) -> None:
+    """Exercise the configured transcription endpoint without activating the microphone."""
+    with tempfile.TemporaryDirectory(prefix="wsprzero-key-check-") as directory:
+        sample = Path(directory) / "silence.wav"
+        with wave.open(str(sample), "wb") as output:
+            output.setnchannels(1)
+            output.setsampwidth(2)
+            output.setframerate(16000)
+            output.writeframes(bytes(32000))
+        transcribe(sample, config)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Cardputer Zero push-to-talk dictation")
     parser.add_argument("--config", type=Path, default=Path("~/.config/wsprzero/config.toml"))
+    parser.add_argument("--check-key", action="store_true", help="test the configured transcription endpoint and API key")
+    parser.add_argument("--key-file", type=Path, help="key file to test; used with --check-key")
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     config = load_config(args.config.expanduser())
+    if args.check_key:
+        if args.key_file is not None:
+            config = replace(config, api_key_file=args.key_file.expanduser())
+        try:
+            check_key(config)
+        except AuthenticationError as error:
+            parser.exit(3, f"Credential check failed: {error}\n")
+        except (OSError, ValueError, TranscriptionError, TimeoutError) as error:
+            parser.exit(1, f"Credential check failed: {error}\n")
+        print("API key accepted by the transcription endpoint.")
+        return
+    if args.key_file is not None:
+        parser.error("--key-file requires --check-key")
     signal.signal(signal.SIGTERM, request_stop)
     signal.signal(signal.SIGINT, request_stop)
 
