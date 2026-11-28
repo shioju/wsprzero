@@ -11,4 +11,8 @@ rsync -e "ssh -F \"$ssh_config\" -o BatchMode=yes" \
   "$repo_root/dist/wsprzero.pyz" "$target:.local/share/wsprzero/wsprzero.pyz"
 rsync -e "ssh -F \"$ssh_config\" -o BatchMode=yes" \
   "$repo_root/config.example.toml" "$target:.local/share/wsprzero/config.example.toml"
+rsync -e "ssh -F \"$ssh_config\" -o BatchMode=yes" \
+  "$repo_root/systemd/wsprzero.service" "$repo_root/scripts/device-install.sh" \
+  "$repo_root/scripts/device-uninstall.sh" "$repo_root/scripts/wsprzero-cli.sh" \
+  "$target:.local/share/wsprzero/"
 echo "Deployed runtime to $target; no service was installed or started."

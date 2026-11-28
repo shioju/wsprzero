@@ -5,25 +5,43 @@ repo_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 target=${1:-zero}
 ssh_config=${WSPRZERO_SSH_CONFIG:-$HOME/.ssh/config}
 key_file=${WSPRZERO_KEY_FILE:-$HOME/.local/share/wsprzero/openai.key}
+key_source=
+api_key=
 
-if [[ ! -s "$key_file" ]]; then
-  echo "API key file missing or empty: $key_file" >&2
-  exit 1
+ssh -F "$ssh_config" -o BatchMode=yes "$target" true
+
+if ! ssh -F "$ssh_config" -o BatchMode=yes "$target" \
+  'test -s "$HOME/.local/share/wsprzero/openai.key"'; then
+  if [[ -s "$key_file" ]]; then
+    key_source=file
+  elif [[ -t 0 ]]; then
+    printf 'Create an OpenAI API key at https://platform.openai.com/api-keys\n'
+    if ! IFS= read -r -s -p 'Paste API key (input hidden): ' api_key; then
+      printf '\nAPI key entry was cancelled.\n' >&2
+      exit 1
+    fi
+    printf '\n'
+    if [[ -z "$api_key" ]]; then
+      echo 'API key cannot be empty.' >&2
+      exit 1
+    fi
+    key_source=prompt
+  else
+    echo "No device key found. Run interactively or set WSPRZERO_KEY_FILE to a nonempty key file." >&2
+    exit 1
+  fi
 fi
 
 "$repo_root/scripts/deploy.sh" "$target"
-ssh -F "$ssh_config" -o BatchMode=yes "$target" \
-  'install -d -m 700 "$HOME/.config/wsprzero" "$HOME/.config/systemd/user"; if [ ! -e "$HOME/.config/wsprzero/config.toml" ]; then cp "$HOME/.local/share/wsprzero/config.example.toml" "$HOME/.config/wsprzero/config.toml"; fi'
 
-if ! ssh -F "$ssh_config" -o BatchMode=yes "$target" 'test -s "$HOME/.local/share/wsprzero/openai.key"'; then
+if [[ "$key_source" == file ]]; then
   rsync --chmod=F600 -e "ssh -F \"$ssh_config\" -o BatchMode=yes" \
     "$key_file" "$target:.local/share/wsprzero/openai.key"
+elif [[ "$key_source" == prompt ]]; then
+  printf '%s' "$api_key" | ssh -F "$ssh_config" -o BatchMode=yes "$target" \
+    'umask 077; cat > "$HOME/.local/share/wsprzero/openai.key"'
+  unset api_key
 fi
 ssh -F "$ssh_config" -o BatchMode=yes "$target" \
-  'chmod 600 "$HOME/.local/share/wsprzero/openai.key"'
-
-rsync -e "ssh -F \"$ssh_config\" -o BatchMode=yes" \
-  "$repo_root/systemd/wsprzero.service" "$target:.config/systemd/user/wsprzero.service"
-ssh -F "$ssh_config" -o BatchMode=yes "$target" \
-  'systemctl --user daemon-reload && systemctl --user enable --now wsprzero.service'
+  'bash "$HOME/.local/share/wsprzero/device-install.sh" "$HOME/.local/share/wsprzero"'
 echo "Installed and started WsprZero on $target."

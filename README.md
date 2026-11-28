@@ -14,11 +14,27 @@ The stock terminal accepted end-to-end Alt dictation twice in a foreground run a
 
 Run `python3 -B -m unittest discover -s tests -v` on the laptop, then `scripts/deploy.sh zero` to build and copy a zipapp and sample config to the device. The source repository stays on the laptop. Deployment alone does not start the service.
 
-The default configuration is [config.example.toml](config.example.toml). `push_to_talk_code = 56` selects Left Alt. The endpoint, model, key file, gain, maximum recording duration, and request timeout are configurable. The key belongs in `~/.local/share/wsprzero/openai.key` with mode `0600`, outside Git.
+The default configuration is [config.example.toml](config.example.toml). `push_to_talk_code = 56` selects Left Alt. The endpoint, model, key file, gain, maximum recording duration, and request timeout are configurable. The device key belongs in `~/.local/share/wsprzero/openai.key` with mode `0600`, outside Git.
 
-After explicit approval for persistent installation, run `scripts/install.sh zero`. It installs a user-level systemd unit and starts it. Hold Alt to record, speak, and release Alt to transcribe and insert into the focused application. The service sends no Enter event, and it does not log audio or transcript text.
+### Install from the Cardputer Zero terminal
 
-Run `scripts/uninstall.sh zero` to stop and remove the service and runtime. The config and key remain for safety. Use `scripts/uninstall.sh zero --purge` only when you also want those user files removed.
+After a versioned release has been published, run this as the regular device user (without `sudo`):
+
+```sh
+curl -fsSL https://github.com/shioju/wsprzero/releases/latest/download/install.sh | bash
+```
+
+This downloads the release bundle, verifies its SHA-256 checksum, installs the user service and the `wsprzero` command in `~/.local/bin`, and prompts for an API key if the device has none. The key is read privately from the terminal even though the script is piped to Bash. It is stored at `~/.local/share/wsprzero/openai.key` with mode `0600`; the user config is `~/.config/wsprzero/config.toml` with mode `0600`. Existing keys and configs are retained. The device needs `curl`, `tar`, `sha256sum`, Python 3, systemd user services, and access to GitHub. The shell must include `~/.local/bin` in `PATH` for the short command; the stock terminal on the development Cardputer does.
+
+To inspect the installer before running it, download a specific release's `install.sh` asset first. Each published installer fetches the bundle from its own release. The one-line form executes code fetched from GitHub immediately; use the inspect-first form if you want to review it.
+
+### Install from the laptop
+
+Run `scripts/install.sh zero`. On a fresh device, it prompts privately for the API key if it cannot find an existing device key or the optional laptop key file at `~/.local/share/wsprzero/openai.key`. The key is sent over SSH directly to the device's mode `0600` file. For unattended installation, set `WSPRZERO_KEY_FILE` to an existing key file. Both installation paths use the same device-side setup script and enable a user-level systemd service. Hold Alt to record, speak, and release Alt to transcribe and insert into the focused application. The service sends no Enter event, and it does not log audio or transcript text.
+
+On the device, run `wsprzero status` to check the service or `wsprzero uninstall` to stop and remove it. The uninstall command removes the CLI as well as the service and runtime. The config and key remain for safety. Run `wsprzero uninstall --purge` only when you also want those user files removed. If `~/.local/bin` is not in `PATH`, use `~/.local/bin/wsprzero`. From the laptop, use `scripts/uninstall.sh zero` with optional `--purge`.
+
+To create release assets on the laptop, run `bash scripts/package-release.sh vX.Y.Z`. Pushing a `vX.Y.Z` tag runs the release workflow, which tests and publishes `install.sh`, `wsprzero-bundle.tar.gz`, and `SHA256SUMS`. The one-line command becomes usable once that release is published.
 
 ## Troubleshooting and limits
 
